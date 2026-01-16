@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>시스템 리소스 모니터</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <span class="logo-icon">📊</span>
+                    <h1>System Resource Monitor</h1>
+                </div>
+                <div class="connection-status" id="connectionStatus">
+                    <span class="status-indicator"></span>
+                    <span class="status-text">연결 중...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <div class="control-info">
+                <span id="dataPoints">데이터 포인트: 0</span>
+                <span id="monitoringTime">경과 시간: 00:00</span>
+            </div>
+            <div class="control-buttons">
+                <button id="startBtn" class="btn btn-primary">
+                    <span class="btn-icon">▶</span>
+                    5분 모니터링 시작
+                </button>
+                <button id="stopBtn" class="btn btn-danger" disabled>
+                    <span class="btn-icon">⏹</span>
+                    중지
+                </button>
+                <button id="reportBtn" class="btn btn-success" disabled>
+                    <span class="btn-icon">📄</span>
+                    PDF 리포트 생성
+                </button>
+            </div>
+            <div id="progressContainer" class="progress-container" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <span class="progress-text" id="progressText">0%</span>
+            </div>
+        </div>
+
+        <!-- Dashboard Grid -->
+        <div class="dashboard-grid">
+            <!-- CPU Card -->
+            <div class="card cpu-card">
+                <div class="card-header">
+                    <h2><span class="card-icon">🖥️</span> CPU</h2>
+                    <span class="current-value" id="cpuValue">0%</span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="cpuChart"></canvas>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label">코어</span>
+                            <span class="stat-value" id="cpuCores">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">주파수</span>
+                            <span class="stat-value" id="cpuFreq">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">온도</span>
+                            <span class="stat-value" id="cpuTemp">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Memory Card -->
+            <div class="card memory-card">
+                <div class="card-header">
+                    <h2><span class="card-icon">💾</span> 메모리</h2>
+                    <span class="current-value" id="memValue">0%</span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="memoryChart"></canvas>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label">사용</span>
+                            <span class="stat-value" id="memUsed">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">여유</span>
+                            <span class="stat-value" id="memFree">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">총량</span>
+                            <span class="stat-value" id="memTotal">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Network Card -->
+            <div class="card network-card">
+                <div class="card-header">
+                    <h2><span class="card-icon">🌐</span> 네트워크</h2>
+                    <span class="current-value" id="netValue">0 KB/s</span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="networkChart"></canvas>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label">↑ 송신</span>
+                            <span class="stat-value" id="netSend">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">↓ 수신</span>
+                            <span class="stat-value" id="netRecv">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">총 트래픽</span>
+                            <span class="stat-value" id="netTotal">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GPU Card -->
+            <div class="card gpu-card">
+                <div class="card-header">
+                    <h2><span class="card-icon">🎮</span> GPU</h2>
+                    <span class="current-value" id="gpuValue">N/A</span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="gpuChart"></canvas>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label">VRAM</span>
+                            <span class="stat-value" id="gpuVram">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">온도</span>
+                            <span class="stat-value" id="gpuTemp">-</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">전력</span>
+                            <span class="stat-value" id="gpuPower">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Disk Card (Full Width) -->
+            <div class="card disk-card full-width">
+                <div class="card-header">
+                    <h2><span class="card-icon">💿</span> 디스크</h2>
+                    <span class="current-value" id="diskValue">-</span>
+                </div>
+                <div class="card-body">
+                    <div class="disk-partitions" id="diskPartitions">
+                        <!-- Disk partitions will be populated here -->
+                    </div>
+                    <div class="disk-io">
+                        <div class="io-stat">
+                            <span class="io-label">읽기 속도</span>
+                            <span class="io-value" id="diskRead">0 MB/s</span>
+                        </div>
+                        <div class="io-stat">
+                            <span class="io-label">쓰기 속도</span>
+                            <span class="io-value" id="diskWrite">0 MB/s</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="toast"></div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+flask>=3.0.0
+flask-socketio>=5.3.6
+psutil>=5.9.8
+pynvml>=11.5.0
+wmi>=1.5.1
+pywin32>=311
+reportlab>=4.1.0
+matplotlib>=3.8.0
+pillow>=10.0.0
+eventlet>=0.35.1
